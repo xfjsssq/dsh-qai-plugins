@@ -1,0 +1,22 @@
+# 隔离 profile qai-indiv（安装 3 个独立版 tgz）组合配置节选（只含 qai 行，baseUrl 指向本地 mock）
+# == dsh-qai-checkin, patched by C:\Users\17768\AppData\Local\Temp\qai-dsh-verify\home\profiles\qai-indiv\cordis.patch.yml
+- id: dsh-qai-checkin
+  name: dsh-qai-checkin
+  config:
+    enabled: true
+    baseUrl: http://127.0.0.1:3911
+    timeoutMs: 15000
+# == dsh-qai-announcements, patched by C:\Users\17768\AppData\Local\Temp\qai-dsh-verify\home\profiles\qai-indiv\cordis.patch.yml
+- id: dsh-qai-announcements
+  name: dsh-qai-announcements
+  config:
+    enabled: true
+    baseUrl: http://127.0.0.1:3911
+    timeoutMs: 15000
+# == dsh-qai-keys, patched by C:\Users\17768\AppData\Local\Temp\qai-dsh-verify\home\profiles\qai-indiv\cordis.patch.yml
+- id: dsh-qai-keys
+  name: dsh-qai-keys
+  config:
+    enabled: true
+    baseUrl: http://127.0.0.1:3911
+    timeoutMs: 15000

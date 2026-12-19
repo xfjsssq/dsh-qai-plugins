@@ -1,0 +1,17 @@
+{
+  "name": "dsh-qai-plugins",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Q AI 小助手 DSH 插件：签到 / 公告 / 密钥 三个独立插件 + 全功能合集（面向 DSH 0.3.0-rc.4）",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node tools/build-packages.mjs",
+    "pack": "node tools/pack.mjs",
+    "verify:static": "node tools/verify-static.mjs",
+    "test": "node tools/build-packages.mjs --check && node --test test/unit.test.mjs test/host.test.mjs test/package.test.mjs"
+  }
+}

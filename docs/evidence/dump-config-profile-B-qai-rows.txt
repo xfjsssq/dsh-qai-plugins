@@ -1,0 +1,8 @@
+# 隔离 profile qai-all（安装合集 tgz）组合配置节选
+# == dsh-qai-all, patched by C:\Users\17768\AppData\Local\Temp\qai-dsh-verify\home\profiles\qai-all\cordis.patch.yml
+- id: dsh-qai-all
+  name: dsh-qai-all
+  config:
+    enabled: true
+    baseUrl: http://127.0.0.1:3912
+    timeoutMs: 15000

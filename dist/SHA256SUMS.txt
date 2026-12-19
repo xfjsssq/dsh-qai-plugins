@@ -1,0 +1,4 @@
+2f1deb8d42e33d61cc8db211ec69358c0990c4a582351a2564d05cc4a84492d1  dsh-qai-checkin-0.1.0.tgz
+1bb36e049a422e014b7e2df5c4fff502860b767ffed009bf61124150a4494b3f  dsh-qai-announcements-0.1.0.tgz
+d590e4eecfb1af55bb3e28ea7bb39fd823b609b9c15aff925a55abf7a40999f2  dsh-qai-keys-0.1.0.tgz
+d821a73b1a9c21abacb33a3a54fd5d9bcbd68da38003ef476331ab549ecfe854  dsh-qai-all-0.1.0.tgz

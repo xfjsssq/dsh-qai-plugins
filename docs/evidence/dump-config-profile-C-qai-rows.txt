@@ -1,0 +1,8 @@
+# 隔离 profile qai-real（仅公告版，默认官方 baseUrl，未覆盖）
+# == dsh-qai-announcements
+- id: dsh-qai-announcements
+  name: dsh-qai-announcements
+  config:
+    enabled: true
+    baseUrl: https://api.helloltq.dpdns.org:3002
+    timeoutMs: 15000
