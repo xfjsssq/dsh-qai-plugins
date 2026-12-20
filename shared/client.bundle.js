@@ -107,6 +107,20 @@
         '.dq-pref-main{flex:1 1 auto;display:flex;flex-direction:column;gap:2px}',
         '.dq-pref-title{font-weight:600;font-size:13px}',
         '.dq-pref-sub{font-size:12px;opacity:.66;line-height:1.5}',
+        '.dq-usage-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}',
+        '@media (max-width:620px){.dq-usage-summary{grid-template-columns:1fr}}',
+        '.dq-usage-card{border:1px solid rgba(127,127,127,.22);border-radius:11px;padding:11px 12px;background:rgba(127,127,127,.045);display:flex;flex-direction:column;gap:5px}',
+        '.dq-usage-card-title{font-weight:650;font-size:13px}',
+        '.dq-usage-kv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px}',
+        '.dq-usage-kv b{font-weight:650;font-variant-numeric:tabular-nums}',
+        '.dq-usage-row{border:1px solid rgba(127,127,127,.22);border-radius:11px;padding:10px 12px;background:rgba(127,127,127,.04);display:flex;flex-direction:column;gap:6px}',
+        '.dq-usage-row-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+        '.dq-usage-time{font-size:12px;opacity:.7;font-variant-numeric:tabular-nums}',
+        '.dq-usage-model{font-weight:650;font-size:13.5px;word-break:break-all}',
+        '.dq-usage-metrics{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;opacity:.82;font-variant-numeric:tabular-nums}',
+        '.dq-usage-metrics b{font-weight:650}',
+        '.dq-usage-hints{display:flex;flex-direction:column;gap:4px}',
+        '.dq-usage-hint{font-size:12px;border-radius:8px;padding:5px 8px;background:rgba(214,150,30,.12);border:1px solid rgba(214,150,30,.32);line-height:1.5}',
         '.dq-empty{font-size:13px;opacity:.72;padding:6px 0}',
         '.dq-spin{font-size:13px;opacity:.72;padding:6px 0}'
       ].join('\n')
@@ -1057,6 +1071,132 @@
         )
       }
 
+      // ------------------------------------------------------------------ 用量面板
+
+      function UsageSummaryCard(props) {
+        var s = props.summary || {}
+        var title = props.title
+        var empty = !s.requestCount
+        var cost = s.totalCostYuan ? '约 ¥' + s.totalCostYuan : '—'
+        var latency = s.avgFirstTokenSec ? s.avgFirstTokenSec + ' 秒' : '暂无数据'
+        var latNote = s.latencySamples ? '（基于最近 ' + s.latencySamples + ' 条含首字延迟的请求）' : ''
+        return h('div', { className: 'dq-usage-card', 'data-dq': props['data-dq'] },
+          h('div', { className: 'dq-usage-card-title' }, title),
+          empty
+            ? h('div', { className: 'dq-empty', 'data-dq': 'usage-empty-summary' }, (s.message || '暂无请求记录') + (s.source === 'logs' ? '（按最近日志统计，可能不完整）' : ''))
+            : h(React.Fragment, null,
+                h('div', { className: 'dq-usage-kv' }, h('span', null, '请求数'), h('b', null, String(s.requestCount || 0) + ' 次')),
+                h('div', { className: 'dq-usage-kv' }, h('span', null, '总 tokens'), h('b', null, String(s.totalTokens || 0))),
+                h('div', { className: 'dq-usage-kv' }, h('span', null, '总花费（按站点额度换算）'), h('b', null, cost)),
+                h('div', { className: 'dq-usage-kv' }, h('span', null, '平均首字延迟'), h('b', null, latency))
+              ),
+          s.latencySamples && !empty ? h('div', { className: 'dq-muted' }, latNote) : null,
+          h('div', { className: 'dq-muted' }, s.message || '')
+        )
+      }
+
+      function UsagePanel(props) {
+        var tokenConfigured = !!props.tokenConfigured
+        var dataState = React.useState(null)
+        var data = dataState[0]
+        var setData = dataState[1]
+        var loadingState = React.useState(false)
+        var loading = loadingState[0]
+        var setLoading = loadingState[1]
+        var errState = React.useState(null)
+        var err = errState[0]
+        var setErr = errState[1]
+
+        var load = React.useCallback(function (showLoading) {
+          if (!tokenConfigured) {
+            setData(null)
+            setErr(null)
+            setLoading(false)
+            return
+          }
+          if (showLoading !== false) setLoading(true)
+          api('/usage').then(function (r) {
+            setLoading(false)
+            if (r && r.ok) {
+              setData(r.data || {})
+              setErr(null)
+            } else {
+              setErr({ message: (r && r.message) || '读取用量失败，请稍后重试。', code: r && r.code, hint: r && r.hint })
+            }
+          })
+        }, [tokenConfigured])
+
+        React.useEffect(function () { load(true) }, [load])
+
+        if (!tokenConfigured) {
+          return h('section', { className: 'dq-card', 'data-dq': 'usage-need-token' },
+            h('div', { className: 'dq-card-title' }, '最近使用情况'),
+            h('div', { className: 'dq-empty' }, '请先在上方绑定 Q AI 访问令牌，绑定后即可查看最近请求与用量汇总。')
+          )
+        }
+
+        var issues = data && data.issues ? data.issues : { total: 0, failedCount: 0, bigContextCount: 0, slowFirstTokenCount: 0 }
+        var logs = data && Array.isArray(data.logs) ? data.logs : []
+        var limits = data && data.limits ? data.limits : { contextWarnTokens: 32000, contextHighTokens: 64000, firstTokenWarnMs: 5000, firstTokenSlowMs: 10000, cacheLowHitPct: 20 }
+        return h('section', { className: 'dq-card', 'data-dq': 'usage-card' },
+          h('div', { className: 'dq-card-head' },
+            h('div', null,
+              h('div', { className: 'dq-card-title' }, '最近使用情况（只读）'),
+              h('div', { className: 'dq-muted' }, '手动刷新，不做后台轮询。只展示你请求的模型名与白名单用量字段，不展示渠道/上游/令牌等敏感信息。')
+            ),
+            h('button', { 'data-dq': 'usage-refresh', className: 'dq-btn', disabled: loading, onClick: function () { load(true) } }, loading ? '刷新中…' : '刷新用量')
+          ),
+          loading && !data ? h('div', { className: 'dq-spin' }, '正在读取最近用量…') : null,
+          err ? h('div', { className: 'dq-msg dq-msg-err', 'data-dq': 'usage-error', role: 'status' },
+            err.message,
+            err.hint ? h('div', { style: { marginTop: 4 } }, h('a', { className: 'dq-link', href: String(err.hint).indexOf('http') === 0 ? err.hint : CFG.securityUrl, target: '_blank', rel: 'noopener noreferrer' }, '打开相关页面 ↗')) : null
+          ) : null,
+          data ? h(React.Fragment, null,
+            data.dataWarning ? h('div', { className: 'dq-msg dq-msg-warn', 'data-dq': 'usage-data-warning' }, data.dataWarning) : null,
+            h('div', { className: 'dq-usage-summary' },
+              h(UsageSummaryCard, { title: '今日', summary: data.summary && data.summary.today, 'data-dq': 'usage-today' }),
+              h(UsageSummaryCard, { title: '近 7 天', summary: data.summary && data.summary.week, 'data-dq': 'usage-week' })
+            ),
+            issues.total > 0
+              ? h('div', { className: 'dq-row', 'data-dq': 'usage-issues' },
+                  h('span', { className: 'dq-muted' }, '最近 ' + issues.total + ' 条请求提示：'),
+                  h(Pill, { tone: issues.failedCount > 0 ? 'err' : 'neutral' }, '失败 ' + issues.failedCount + ' 条'),
+                  h(Pill, { tone: issues.bigContextCount > 0 ? 'warn' : 'neutral' }, '上下文≥32k ' + issues.bigContextCount + ' 条'),
+                  h(Pill, { tone: issues.slowFirstTokenCount > 0 ? 'warn' : 'neutral' }, '首字延迟≥5s ' + issues.slowFirstTokenCount + ' 条')
+                )
+              : null,
+            logs.length === 0
+              ? h('div', { className: 'dq-empty', 'data-dq': 'usage-empty' }, '暂无请求记录（最近没有使用日志）。')
+              : h('div', { className: 'dq-ann-list', 'data-dq': 'usage-list' },
+                  logs.map(function (item, index) {
+                    return h('article', { key: String(item.time) + '-' + index, className: 'dq-usage-row', 'data-dq': 'usage-row', 'data-status': item.status },
+                      h('div', { className: 'dq-usage-row-head' },
+                        h('span', { className: 'dq-usage-time', 'data-dq': 'usage-time' }, item.timeText),
+                        h('span', { className: 'dq-usage-model', 'data-dq': 'usage-model' }, item.modelName || '（未命名模型）'),
+                        h('span', { 'data-dq': 'usage-status' }, h(Pill, { tone: item.status === 'failed' ? 'err' : 'ok' }, item.statusLabel)),
+                        h('span', { className: 'dq-muted', 'data-dq': 'usage-cost', style: { marginLeft: 'auto' } }, item.costYuan ? '花费约 ¥' + item.costYuan : '花费 —')
+                      ),
+                      h('div', { className: 'dq-usage-metrics' },
+                        h('span', { 'data-dq': 'usage-input' }, '输入（上下文）', h('b', null, String(item.promptTokens)), ' tokens'),
+                        h('span', { 'data-dq': 'usage-output' }, '输出', h('b', null, String(item.completionTokens)), ' tokens'),
+                        h('span', { 'data-dq': 'usage-cache' }, '缓存命中', h('b', null, String(item.cacheHitTokens)), ' tokens（' + item.cacheHitRateText + '）'),
+                        h('span', { 'data-dq': 'usage-frt' }, '首字延迟', h('b', null, item.firstTokenSec ? item.firstTokenSec + ' 秒' : '—')),
+                        h('span', { 'data-dq': 'usage-duration' }, '总耗时', h('b', null, String(item.useTimeSec)), ' 秒'),
+                        item.speedTps ? h('span', { 'data-dq': 'usage-speed' }, '速度', h('b', null, item.speedTps), ' tokens/秒') : null
+                      ),
+                      Array.isArray(item.hints) && item.hints.length
+                        ? h('div', { className: 'dq-usage-hints' },
+                            item.hints.map(function (hint, i) { return h('div', { key: i, className: 'dq-usage-hint', 'data-dq': 'usage-hint' }, hint) })
+                          )
+                        : null
+                    )
+                  })
+                ),
+            h('div', { className: 'dq-muted' }, '提示阈值：上下文 ≥' + Math.round(limits.contextWarnTokens / 1000) + 'k/≥' + Math.round(limits.contextHighTokens / 1000) + 'k、首字延迟 ≥' + (limits.firstTokenWarnMs / 1000) + 's/≥' + (limits.firstTokenSlowMs / 1000) + 's、上下文较大且缓存命中率 <' + limits.cacheLowHitPct + '%。这些只是经验提醒，不代表模型上限。')
+          ) : null
+        )
+      }
+
       // ------------------------------------------------------------------ 主页面
 
       function renderPanel(feature, tokenConfigured) {
@@ -1064,6 +1204,7 @@
         if (feature === 'announcements') return h(AnnouncementsPanel, null)
         if (feature === 'keys') return h(KeysPanel, { tokenConfigured: tokenConfigured })
         if (feature === 'subscription') return h(SubscriptionPanel, { tokenConfigured: tokenConfigured })
+        if (feature === 'usage') return h(UsagePanel, { tokenConfigured: tokenConfigured })
         return null
       }
 

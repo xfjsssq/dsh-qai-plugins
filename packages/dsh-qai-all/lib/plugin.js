@@ -15,6 +15,7 @@ import { createCheckinFeature } from './feature-checkin.js'
 import { createAnnouncementsFeature } from './feature-announcements.js'
 import { createKeysFeature } from './feature-keys.js'
 import { createSubscriptionFeature } from './feature-subscription.js'
+import { createUsageFeature } from './feature-usage.js'
 import { createRouteDispatcher } from './http.js'
 import { QaiError, validateTokenFormat } from './errors.js'
 import { DEFAULT_BASE_URL, SECURITY_URL } from './constants.js'
@@ -35,6 +36,7 @@ export function createPlugin(pkg) {
     if (pkg.features.includes('announcements')) features.push(createAnnouncementsFeature({ client, logger }))
     if (pkg.features.includes('keys')) features.push(createKeysFeature({ client, tokenStore, siteStatus, logger }))
     if (pkg.features.includes('subscription')) features.push(createSubscriptionFeature({ client, tokenStore, siteStatus, logger }))
+    if (pkg.features.includes('usage')) features.push(createUsageFeature({ client, tokenStore, siteStatus, logger }))
 
     const routes = []
     for (const feature of features) {

@@ -187,14 +187,14 @@ test('根 README 覆盖客户关键步骤（安全页/权限/安装/使用/撤�
   const text = fs.readFileSync(file, 'utf8')
   for (const needle of [
     'https://api.helloltq.dpdns.org:3002/security',
-    'checkin:read', 'checkin:write', 'api_key:read', 'api_key:write', 'profile:read', 'subscription:read', 'subscription:write',
+    'checkin:read', 'checkin:write', 'api_key:read', 'api_key:write', 'profile:read', 'subscription:read', 'subscription:write', 'usage:read',
     '不要', '撤销', '清除令牌', '.tgz', 'dsh.cmd', '0.3.0-rc.4',
   ]) {
     assert.ok(text.includes(needle), 'README 缺少关键内容：' + needle)
   }
 })
 
-test('dist 安装包（若已打包）：5 个 tgz、内容完整、无构建脚本/凭据、sha256 匹配', () => {
+test('dist 安装包（若已打包）：6 个 tgz、内容完整、无构建脚本/凭据、sha256 匹配', () => {
   const distDir = path.join(repoRoot, 'dist')
   if (!fs.existsSync(distDir)) return
   const sums = fs.readFileSync(path.join(distDir, 'SHA256SUMS.txt'), 'utf8')

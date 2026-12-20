@@ -1,6 +1,6 @@
 {
   "name": "dsh-qai-checkin",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Q AI 签到（DSH 插件）：查看今日签到状态、今日奖励与当前额度；只在客户主动触发时签到，绝无自动/定时签到。",
   "type": "module",
   "main": "./index.js",

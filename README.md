@@ -2,15 +2,16 @@
 
 在 **DSH（DeepSeek Harness）桌面端** 里使用 Q AI 的几个常用功能：看今天有没有签到并手动签到、只读看站点公告、管理自己的 API 密钥。
 
-本项目提供 **4 个独立小插件 + 1 个全功能合集**，按需安装；每个插件都以 `.tgz` 安装包分发（Release 附件 / `dist/` 目录），零运行时依赖、无安装脚本。
+本项目提供 **5 个独立小插件 + 1 个全功能合集**，按需安装；每个插件都以 `.tgz` 安装包分发（Release 附件 / `dist/` 目录），零运行时依赖、无安装脚本。
 
 | 安装包 | 功能 | 需要访问令牌？ | 需要的令牌权限（在 Q AI 网站勾选） |
 |---|---|---|---|
-| `dsh-qai-checkin-0.2.0.tgz` | **签到版**：今天是否已签到、今日奖励、当前额度；手动点按钮或在对话里说「签到」 | 需要 | `checkin:read`、`checkin:write`、`profile:read` |
-| `dsh-qai-announcements-0.2.0.tgz` | **公告版**：只读查看站点公开公告 | **不需要** | 无 |
-| `dsh-qai-keys-0.2.0.tgz` | **密钥版**：列出 / 新建 / 删除自己的 API 密钥（默认只显示脱敏密钥） | 需要 | `api_key:read`、`api_key:write`（**不要勾 `api_key:reveal`**） |
-| `dsh-qai-subscription-0.2.0.tgz` | **订阅版**：当前订阅、周额度与 5 小时窗口、重置卡与两个限额开关（不购买/不支付） | 需要 | `subscription:read`、`subscription:write` |
-| `dsh-qai-all-0.2.0.tgz` | **合集**：签到 + 公告 + 密钥 + 订阅，一个页面四个标签 | 签到/密钥/订阅需要（公告不需要） | `checkin:read`、`checkin:write`、`profile:read`、`api_key:read`、`api_key:write`、`subscription:read`、`subscription:write` |
+| `dsh-qai-checkin-0.3.0.tgz` | **签到版**：今天是否已签到、今日奖励、当前额度；手动点按钮或在对话里说「签到」 | 需要 | `checkin:read`、`checkin:write`、`profile:read` |
+| `dsh-qai-announcements-0.3.0.tgz` | **公告版**：只读查看站点公开公告 | **不需要** | 无 |
+| `dsh-qai-keys-0.3.0.tgz` | **密钥版**：列出 / 新建 / 删除自己的 API 密钥（默认只显示脱敏密钥） | 需要 | `api_key:read`、`api_key:write`（**不要勾 `api_key:reveal`**） |
+| `dsh-qai-subscription-0.3.0.tgz` | **订阅版**：当前订阅、周额度与 5 小时窗口、重置卡与两个限额开关（不购买/不支付） | 需要 | `subscription:read`、`subscription:write` |
+| `dsh-qai-usage-0.3.0.tgz` | **用量版**：最近请求列表、今日/近 7 天汇总与慢请求/上下文过大提示（只读、手动刷新） | 需要 | `usage:read` |
+| `dsh-qai-all-0.3.0.tgz` | **合集**：签到 + 公告 + 密钥 + 订阅 + 用量，一个页面五个标签 | 签到/密钥/订阅/用量需要（公告不需要） | `checkin:read`、`checkin:write`、`profile:read`、`api_key:read`、`api_key:write`、`subscription:read`、`subscription:write`、`usage:read` |
 
 > 适用版本：**DSH Desktop 0.3.0-rc.4** 实测通过（`engines.dsh: >=0.3.0-rc.1 <0.4.0`）。
 > 只连接 Q AI 主入口：`https://api.helloltq.dpdns.org:3002`。
@@ -42,7 +43,8 @@
 | 公告版 | 不创建令牌 | 公告版不需要令牌 |
 | 密钥版 | `api_key:read`、`api_key:write` | **不要勾 `api_key:reveal`**（查看完整密钥） |
 | 订阅版 | `subscription:read`、`subscription:write` | 只有 `subscription:read` 也能看，但两个开关会提示不可修改 |
-| 合集 | `checkin:read`、`checkin:write`、`profile:read`、`api_key:read`、`api_key:write`、`subscription:read`、`subscription:write` | 一个令牌覆盖签到 + 密钥 + 订阅；公告不需要令牌，不会带它 |
+| 用量版 | `usage:read` | 只读取自己的用量日志与日/模型聚合，无写操作 |
+| 合集 | `checkin:read`、`checkin:write`、`profile:read`、`api_key:read`、`api_key:write`、`subscription:read`、`subscription:write`、`usage:read` | 一个令牌覆盖签到 + 密钥 + 订阅 + 用量；公告不需要令牌，不会带它 |
 
 5. 按站点提示完成安全验证（密码 / 两步验证 / Passkey 等）。
 6. 复制生成的 **`nap_` 开头**访问令牌，临时保存好，下一步粘贴进插件。
@@ -51,6 +53,8 @@
 > **关于 `checkin:read` / `checkin:write`**：这是 Q AI 站点为签到新增的专用权限（比旧的 `wallet:write` 权限范围小得多）。如果你的安全页里暂时还没有这两个选项，说明站点还没升级到支持专用权限的版本；旧版页面的 `wallet:read` / `wallet:write` 在兼容期内同样可用。遇到这种情况可以先联系站点管理员确认，或稍后再试。
 >
 > **关于 `subscription:read` / `subscription:write`**：这是 Q AI 站点为订阅新增的专用权限（由并行站点任务上线）。如果安全页暂时没有这两个选项，说明站点尚未升级；旧版 `wallet:read` / `wallet:write` 在兼容期内可用。插件已按专用权限实现，并在本地 mock 中验证。
+>
+> **关于 `usage:read`**：用量版只需要 `usage:read`（读取 `GET /api/log/self` 与 `GET /api/data/self`），没有任何写操作。缺少该权限时保存令牌会提示去 `/security` 补勾。
 >
 > **如果你只要密钥功能**：也可以只勾 `api_key:read`、`api_key:write`，在合集里保存令牌时会提示「签到缺少权限」，密钥功能仍可正常使用。
 
@@ -75,9 +79,9 @@ DSH 自带 `dsh.cmd`（下面以默认安装路径为例，按你的实际安装
 & "D:\Agent\Agent\DSH desktop\azb\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add "C:\你的下载目录\dsh-qai-checkin-0.1.0.tgz"
 ```
 
-把文件名换成你要装的包即可（`dsh-qai-announcements-0.2.0.tgz`、`dsh-qai-keys-0.2.0.tgz`、`dsh-qai-subscription-0.2.0.tgz`、`dsh-qai-all-0.2.0.tgz`）。装完后同样**重启 DSH 并刷新页面**。
+把文件名换成你要装的包即可（`dsh-qai-announcements-0.3.0.tgz`、`dsh-qai-keys-0.3.0.tgz`、`dsh-qai-subscription-0.3.0.tgz`、`dsh-qai-usage-0.3.0.tgz`、`dsh-qai-all-0.3.0.tgz`）。装完后同样**重启 DSH 并刷新页面**。
 
-- 四个独立版（签到 + 公告 + 密钥 + 订阅）可以一起安装，互不冲突。
+- 五个独立版（签到 + 公告 + 密钥 + 订阅 + 用量）可以一起安装，互不冲突。
 - **不要同时安装「合集」与同功能的独立版**：工具名会重复，先安装的那个生效，后安装的会跳过重复工具并在日志里提示；公告独立版可以和合集或其他独立版共存。
 - 如果同时装了合集和某个独立版后想改回独立版：先在插件页卸载合集（或独立版），重启 DSH。
 
@@ -87,7 +91,7 @@ DSH 自带 `dsh.cmd`（下面以默认安装路径为例，按你的实际安装
 
 ## 四、第 3 步：绑定令牌并使用
 
-打开 DSH「设置」，左侧会出现对应入口：**Q AI 签到 / Q AI 公告 / Q AI 密钥 / Q AI 订阅 / Q AI 小助手**。
+打开 DSH「设置」，左侧会出现对应入口：**Q AI 签到 / Q AI 公告 / Q AI 密钥 / Q AI 订阅 / Q AI 用量 / Q AI 小助手**。
 
 ### 通用：绑定访问令牌（签到版 / 密钥版 / 合集）
 
@@ -130,6 +134,16 @@ DSH 自带 `dsh.cmd`（下面以默认安装路径为例，按你的实际安装
   保存时会同时携带当前 `billing_preference` 与另一个开关当前值，避免其它设置被重置；保存后重新读取核对，若未按预期生效会回滚到修改前状态并提示。缺少 `subscription:write` 时仍可查看，但开关不可用并提示补勾权限。
 - 也可以在 DSH 对话里说「看看我的订阅 / 周额度 / 5 小时窗口 / 重置卡」，助手会调用只读工具 `qai_subscription`（只读、不返回完整额度金额，也不能改开关）。
 
+### 用量版 / 合集的「用量」标签
+
+- **只读、手动刷新**：不做后台定时轮询，没有任何写操作。
+- **今日 / 近 7 天汇总卡片**：请求数、总 tokens、总花费（按站点额度口径换算成元）、平均首字延迟（基于最近含首字延迟的请求；无数据时显示“暂无数据”）。汇总优先来自 `GET /api/data/self` 的日/模型聚合；聚合数据暂时不可用时会按最近日志统计并提示“可能不完整”。
+- **最近请求列表（最新在前）**：时间、你请求的模型名（`model_name`）、成功/失败、输入 tokens（上下文大小）、输出 tokens、缓存命中 tokens 与命中率、本次花费（元）、首字延迟（`other.frt` 毫秒换算为秒）、总耗时（`use_time` 秒）、速度（输出 tokens/秒，可选）。
+- **大白话提示**：上下文偏大/很大（输入 ≥32k / ≥64k tokens，提示“更慢更贵，建议精简/清空对话”）、首字延迟较慢/偏慢（≥5s / ≥10s）、上下文较大且缓存命中率偏低（<20%）、请求失败。阈值集中在常量里，只是经验提醒，**不代表任何模型的上下文上限**。
+- **严格白名单**：只展示/返回上面列出的字段与 `other.frt`、`other.cache_tokens`；渠道/上游字段（`channel*`、`upstream*`、`response_model`、`is_model_mapped` 等）、`admin_info`/`root_info`/`audit_info`、`use_channel`、`billing_model`、`username`、`ip`、`request_id`、`token_id`、`token_name`、`group`、原始错误内容等一律丢弃，即使接口意外多返回也不会出现在页面、工具输出或日志里。
+- 在 DSH 对话里说「看看最近的用量 / 最近请求 / 为什么这么慢」「Q AI 花了多少钱」，助手会调用只读工具 `qai_usage`（`action=recent`，默认最近 5 条、最多 20 条）。
+- 日志为空时显示“暂无请求记录”；缺 `usage:read` 时会提示到 `/security` 补勾权限。
+
 ### 对话工具一览
 
 | 工具名 | 所属包 | 作用 |
@@ -138,8 +152,9 @@ DSH 自带 `dsh.cmd`（下面以默认安装路径为例，按你的实际安装
 | `qai_announcements` | 公告版 / 合集 | 读取公开公告（只读、匿名、不需要令牌） |
 | `qai_keys` | 密钥版 / 合集 | `action=list` 列出脱敏后的 API 密钥概况（只读、不返回完整密钥） |
 | `qai_subscription` | 订阅版 / 合集 | `action=status` 只读查询订阅、窗口百分比与重置时间、重置卡与开关状态（不能改开关） |
+| `qai_usage` | 用量版 / 合集 | `action=recent` 只读查看今日/近 7 天用量汇总与最近请求（严格白名单字段、附带问题提示，无写操作） |
 
-工具输出中绝不包含访问令牌或完整 API 密钥。
+工具输出中绝不包含访问令牌、完整 API 密钥或渠道/上游/令牌等敏感信息。
 
 ---
 
@@ -162,6 +177,9 @@ DSH 自带 `dsh.cmd`（下面以默认安装路径为例，按你的实际安装
 | 访问令牌权限不够：缺少 `subscription:read` / `subscription:write` | 令牌没勾订阅权限 | 到 `/security` 补勾；只有 `subscription:read` 也能看订阅，但开关不可改 |
 | 暂无生效订阅 | 当前账号没有生效订阅卡 | 点页面链接去 Q AI 站点 `/subscription` 查看/购买套餐（插件不做支付） |
 | 保存开关后核对发现未生效并已回滚 | 站点没有按预期保存偏好 | 稍后重试；如果反复出现请联系站点管理员 |
+| 访问令牌权限不够：缺少 `usage:read` | 令牌没勾用量权限 | 到 `/security` 给令牌补勾 `usage:read` 后重新保存 |
+| 暂无请求记录 / 今日暂无请求记录 | 最近没有使用日志 | 正常现象；去用一次模型后再点「刷新用量」 |
+| 站点日/模型聚合数据暂时不可用…按最近日志统计（可能不完整） | `GET /api/data/self` 暂时失败 | 页面仍会显示按最近日志统计的结果；稍后点「刷新用量」重试 |
 | 暂时读不到站点汇率，无法按金额设置额度 | `/api/status` 暂时不可用 | 稍后重试，或勾选「无限额度」 |
 | DSH 凭据服务不可用 | DSH 版本过旧或凭据服务未加载 | 确认使用 DSH Desktop 0.3.0-rc.4 或更新版本，重启 DSH |
 | 无法连接 DSH 插件后台服务 | 插件未启用/宿主未加载新代码 | 确认插件已启用，**重启 DSH** 并刷新页面 |
@@ -183,6 +201,7 @@ DSH 自带 `dsh.cmd`（下面以默认安装路径为例，按你的实际安装
 > - 签到版：`QAI_CHECKIN_ACCESS_TOKEN`
 > - 密钥版：`QAI_KEYS_ACCESS_TOKEN`
 > - 订阅版：`QAI_SUBSCRIPTION_ACCESS_TOKEN`
+> - 用量版：`QAI_USAGE_ACCESS_TOKEN`
 > - 合集：`QAI_ASSISTANT_ACCESS_TOKEN`
 > - 公告版：不使用令牌
 
@@ -190,10 +209,10 @@ DSH 自带 `dsh.cmd`（下面以默认安装路径为例，按你的实际安装
 
 ## 七、校验安装包（可选）
 
-`dist/SHA256SUMS.txt`（Release 附件同名文件）列出 5 个 `.tgz` 的 SHA-256。PowerShell 校验示例：
+`dist/SHA256SUMS.txt`（Release 附件同名文件）列出 6 个 `.tgz` 的 SHA-256。PowerShell 校验示例：
 
 ```powershell
-Get-FileHash .\dsh-qai-checkin-0.2.0.tgz -Algorithm SHA256
+Get-FileHash .\dsh-qai-checkin-0.3.0.tgz -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -218,6 +237,8 @@ Get-Content .\SHA256SUMS.txt
 | `GET /api/subscription/self` | 带令牌（`subscription:read`） | 当前订阅、窗口用量与两个开关状态 | 订阅 |
 | `GET /api/subscription/refill/mine` | 带令牌（`subscription:read`） | 重置卡张数与自动使用状态 | 订阅 |
 | `PUT /api/subscription/self/preference` | 带令牌（`subscription:write`） | 修改两个限额开关（携带当前 `billing_preference` 与另一开关当前值，保存后读回核对） | 订阅 |
+| `GET /api/log/self?p=1&page_size=50` | 带令牌（`usage:read`） | 最近请求日志（严格白名单：只取时间/请求模型名/类型/输入输出 tokens/额度/耗时与 `other.frt`、`other.cache_tokens`） | 用量 |
+| `GET /api/data/self?start_timestamp=&end_timestamp=` | 带令牌（`usage:read`） | 日/模型聚合（只取时间/请求数/额度/总 tokens/缓存读写 tokens） | 用量 |
 | ~~`POST /api/token/:id/key`~~、~~`POST /api/token/batch/keys`~~ | **从不调用** | 查看完整密钥（需 `api_key:reveal`） | — |
 | 管理端接口（`/api/user/checkin/overview`、`/api/user/manage`、`/api/option/*` 等） | **从不调用** | — | — |
 
@@ -234,12 +255,13 @@ dsh-qai-plugins/
 │  ├─ dsh-qai-announcements/   # 公告版
 │  ├─ dsh-qai-keys/            # 密钥版
 │  ├─ dsh-qai-subscription/    # 订阅版
-│  └─ dsh-qai-all/             # 合集（含订阅）
+│  ├─ dsh-qai-usage/           # 用量版
+│  └─ dsh-qai-all/             # 合集（含订阅与用量）
 ├─ shared/                     # 共享源码：errors/config/qai-client/token/http/feature-*/plugin/client.bundle.js
 ├─ tools/
 │  ├─ package-meta.mjs         # 4 个包的元数据（版本/scope/标题）
 │  ├─ build-packages.mjs       # 从 shared/ 生成各包 lib/、client.js、package.json、cordis.patch.yml、index.js
-│  ├─ pack.mjs                 # 生成 dist/*.tgz 与 SHA256SUMS.txt（5 个包）
+│  ├─ pack.mjs                 # 生成 dist/*.tgz 与 SHA256SUMS.txt（6 个包）
 │  ├─ mock-qai-site.mjs        # 本地 Q AI mock 站点（测试 + 真机隔离验证用，不联网）
 │  ├─ verify-static.mjs        # 静态检查
 │  └─ publish-github.ps1       # 授权后创建 GitHub 仓库并上传 Release 的小工具
@@ -253,7 +275,7 @@ dsh-qai-plugins/
 ```powershell
 node tools/build-packages.mjs          # 重新生成 packages/*/lib、client.js 等
 node tools/build-packages.mjs --check  # 只检查生成物是否与 shared/ 同步
-node --test test/unit.test.mjs test/host.test.mjs test/subscription.test.mjs test/package.test.mjs
+node --test test/unit.test.mjs test/host.test.mjs test/subscription.test.mjs test/usage.test.mjs test/package.test.mjs
 node tools/pack.mjs                    # 生成 dist/*.tgz + SHA256SUMS.txt
 node tools/verify-static.mjs           # 静态检查
 ```
@@ -288,22 +310,23 @@ node tools/mock-qai-site.mjs --port 3910 --scopes checkin:read,checkin:write,pro
 2. **新建密钥「展示一次」**：站点当前 `POST /api/token/` 只返回 `{success:true}`，不返回完整密钥；插件不申请 `api_key:reveal`，所以在当前站点上新建后会提示到官网「API 密钥」页面复制完整密钥。若站点后续在新建响应里一次性返回明文（例如 `data.key` 或 `data.token`），插件会自动识别并在设置页展示一次（本地 mock 已按该行为验证）。
 3. **密钥列表的「剩余额度」**：列表暂未换算成人民币，显示站点额度原始数值；无限额度显示为「无限额度」。新建时按金额设置额度会用 `/api/status` 的汇率自动换算。
 4. **订阅专用权限 `subscription:read` / `subscription:write`**：插件已按专用权限实现（读订阅/窗口/重置卡需要 read；两个开关写回需要 write），未上线前已用本地 mock 验证读、写、权限不足、无订阅与重置卡为 0 的情况。站点上线后请用真实测试账号做一次「只勾 subscription:read/write」联调：① 查看订阅/窗口/重置卡；② 切换两个开关并读回核对；③ 只有 `subscription:read` 时保存令牌仍可看，开关提示不可修改。
-5. **单账号单站点**：每个插件只保存一个访问令牌；多账号/多站点暂不支持。
-6. **DSH 0.3 仍是 rc**：`engines.dsh` 锁定 `>=0.3.0-rc.1 <0.4.0`；DSH 升级后如出现不兼容，请先在插件页查看提示，不要手改 profile。
+5. **用量权限 `usage:read` 与聚合延迟**：用量版只读 `GET /api/log/self`、`GET /api/data/self`，需要 `usage:read`（缺权限时会提示去 `/security` 补勾）。`/api/data/self` 的日/模型聚合在站点侧是周期汇总，刚发生的请求可能暂未进入聚合；聚合接口不可用时页面会按最近 50 条日志统计并明确提示“可能不完整”。插件不确定、也不展示任何模型的上下文上限，阈值提示只是经验提醒。
+6. **单账号单站点**：每个插件只保存一个访问令牌；多账号/多站点暂不支持。
+7. **DSH 0.3 仍是 rc**：`engines.dsh` 锁定 `>=0.3.0-rc.1 <0.4.0`；DSH 升级后如出现不兼容，请先在插件页查看提示，不要手改 profile。
 
 ---
 
 ## 十、发布 / GitHub
 
-仓库目标地址：`https://github.com/xfjsssq/dsh-qai-plugins`。Release 附件为 5 个 `.tgz` 与 `SHA256SUMS.txt`（v0.2.0 起新增订阅版）。
+仓库地址：`https://github.com/xfjsssq/dsh-qai-plugins`。Release 附件为 6 个 `.tgz` 与 `SHA256SUMS.txt`（v0.2.0 新增订阅版，v0.3.0 新增用量版）。
 
-本机尚未登录 GitHub 时，可先使用已生成的本地 git 仓库与 `dist/` 安装包；登录授权（例如 `gh auth login`）后执行：
+发布新版本时（本机需已 `gh auth login`）：
 
 ```powershell
-pwsh -File tools/publish-github.ps1 -Version 0.2.0
+pwsh -File tools/publish-github.ps1 -Version 0.3.0
 ```
 
-脚本会创建/推送仓库、按 `docs/` 里的版本说明创建 Release 并上传 5 个 `.tgz` 与 `SHA256SUMS.txt`。脚本不会读取或打印任何令牌。
+脚本会推送仓库、按 `docs/` 里的版本说明创建 Release 并上传 6 个 `.tgz` 与 `SHA256SUMS.txt`。脚本不会读取或打印任何令牌。
 
 ---
 

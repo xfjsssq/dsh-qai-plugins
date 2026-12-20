@@ -365,9 +365,9 @@ test('订阅版：工具在完整订阅下只读展示，不开放开关给模�
 test('合集：订阅加入 features、工具列表、令牌 probe 与开关写回', async (t) => {
   const mock = await startMock(t)
   const { ctx } = await mount(t, 'dsh-qai-all', mock)
-  assert.deepEqual(Array.from(ctx.tools.keys()).sort(), ['qai_announcements', 'qai_checkin', 'qai_keys', 'qai_subscription'])
+  assert.deepEqual(Array.from(ctx.tools.keys()).sort(), ['qai_announcements', 'qai_checkin', 'qai_keys', 'qai_subscription', 'qai_usage'])
   const health = await callPlugin(ctx, 'dsh-qai-all', 'GET', '/health')
-  assert.deepEqual(health.body.data.features, ['checkin', 'announcements', 'keys', 'subscription'])
+  assert.deepEqual(health.body.data.features, ['checkin', 'announcements', 'keys', 'subscription', 'usage'])
 
   // 合集只有订阅权限时：签到与密钥不可用，订阅可用，保存仍成功并给出警告
   const saved = await saveToken(ctx, 'dsh-qai-all', TOK.sub)

@@ -1,0 +1,15 @@
+# 隔离 profile qai-usage（用量版+合集，v0.3.0）组合配置节选
+# == dsh-qai-usage, patched by C:\Users\17768\AppData\Local\Temp\qai-dsh-v03-verify\home\profiles\qai-usage\cordis.patch.yml
+- id: dsh-qai-usage
+  name: dsh-qai-usage
+  config:
+    enabled: true
+    baseUrl: http://127.0.0.1:3931
+    timeoutMs: 15000
+# == dsh-qai-all, patched by C:\Users\17768\AppData\Local\Temp\qai-dsh-v03-verify\home\profiles\qai-usage\cordis.patch.yml
+- id: dsh-qai-all
+  name: dsh-qai-all
+  config:
+    enabled: true
+    baseUrl: http://127.0.0.1:3931
+    timeoutMs: 15000

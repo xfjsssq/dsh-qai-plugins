@@ -741,16 +741,16 @@ test('密钥版：工具只读且不泄漏完整密钥；无令牌提示绑定',
 // 合集
 // ============================================================================
 
-test('合集：一个令牌覆盖四功能；部分权限缺失时保存并给出警告；公告始终匿名', async (t) => {
+test('合集：一个令牌覆盖五功能；部分权限缺失时保存并给出警告；公告始终匿名', async (t) => {
   const mock = await startMock(t, { existingKeys: [{ name: 'existing-key' }] })
   const { ctx } = await mount(t, 'dsh-qai-all', mock)
   assert.equal(ctx.routes[0].path, '/dsh-qai-all/api')
-  assert.deepEqual(Array.from(ctx.tools.keys()).sort(), ['qai_announcements', 'qai_checkin', 'qai_keys', 'qai_subscription'])
+  assert.deepEqual(Array.from(ctx.tools.keys()).sort(), ['qai_announcements', 'qai_checkin', 'qai_keys', 'qai_subscription', 'qai_usage'])
   const health = await callPlugin(ctx, 'dsh-qai-all', 'GET', '/health')
-  assert.deepEqual(health.body.data.features, ['checkin', 'announcements', 'keys', 'subscription'])
+  assert.deepEqual(health.body.data.features, ['checkin', 'announcements', 'keys', 'subscription', 'usage'])
   assert.equal(health.body.data.tokenRequired, true)
   assert.equal(health.body.data.autoCheckin, false)
-  assert.deepEqual(health.body.data.tools.slice().sort(), ['qai_announcements', 'qai_checkin', 'qai_keys', 'qai_subscription'])
+  assert.deepEqual(health.body.data.tools.slice().sort(), ['qai_announcements', 'qai_checkin', 'qai_keys', 'qai_subscription', 'qai_usage'])
 
   // 只有 profile:read：所有必需检查都失败 -> 拒绝保存
   const none = await saveToken(ctx, 'dsh-qai-all', TOK.profile)
@@ -787,7 +787,7 @@ test('合集：一个令牌覆盖四功能；部分权限缺失时保存并给�
   // 换成全权限令牌：全部通过
   // 先用「签到 + 密钥 + 订阅」三类权限齐全的令牌验证所有检查项通过
   const completeToken = mkToken('completeV2Scopes')
-  mock.state.tokens.set(completeToken, { scopes: new Set(['checkin:read', 'checkin:write', 'profile:read', 'api_key:read', 'api_key:write', 'subscription:read', 'subscription:write']), label: 'complete' })
+  mock.state.tokens.set(completeToken, { scopes: new Set(['checkin:read', 'checkin:write', 'profile:read', 'api_key:read', 'api_key:write', 'subscription:read', 'subscription:write', 'usage:read']), label: 'complete' })
   const full = await saveToken(ctx, 'dsh-qai-all', completeToken)
   assert.equal(full.body.ok, true)
   assert.deepEqual(full.body.data.warnings, [])
@@ -934,9 +934,9 @@ test('共存：3 个独立版一起装不冲突；合集与独立版同装时重
   assert.equal(ctx.routes.length, 4)
   const allHealth = await callPlugin(ctx, 'dsh-qai-all', 'GET', '/health')
   assert.equal(allHealth.body.ok, true)
-  assert.deepEqual(allHealth.body.data.tools, ['qai_subscription'], '合集与 3 个独立版共存时只有订阅工具由合集新增')
+  assert.deepEqual(allHealth.body.data.tools, ['qai_subscription', 'qai_usage'], '合集与 3 个独立版共存时只有订阅与用量工具由合集新增')
   assert.deepEqual(allHealth.body.data.skippedTools.slice().sort(), ['qai_announcements', 'qai_checkin', 'qai_keys'])
-  assert.deepEqual(Array.from(ctx.tools.keys()).sort(), ['qai_announcements', 'qai_checkin', 'qai_keys', 'qai_subscription'])
+  assert.deepEqual(Array.from(ctx.tools.keys()).sort(), ['qai_announcements', 'qai_checkin', 'qai_keys', 'qai_subscription', 'qai_usage'])
   // 合集的页面/路由仍然可用
   const ann = await callPlugin(ctx, 'dsh-qai-all', 'GET', '/announcements')
   assert.equal(ann.body.ok, true)
@@ -947,7 +947,7 @@ test('dispose：卸载后路由、工具被回收', async (t) => {
   const mock = await startMock(t)
   const { ctx } = await mount(t, 'dsh-qai-all', mock)
   assert.equal(ctx.routes.length, 1)
-  assert.equal(ctx.tools.size, 4)
+  assert.equal(ctx.tools.size, 5)
   ctx.disposeAll()
   assert.equal(ctx.routes.length, 0)
   assert.equal(ctx.tools.size, 0)
@@ -956,7 +956,7 @@ test('dispose：卸载后路由、工具被回收', async (t) => {
 test('每个包元数据与注册命名一致', () => {
   for (const pkg of PACKAGES) {
     assert.equal(pkg.apiPrefix, '/' + pkg.name + '/api')
-    assert.equal(pkg.tokenRequired, pkg.features.some((f) => f === 'checkin' || f === 'keys' || f === 'subscription'))
+    assert.equal(pkg.tokenRequired, pkg.features.some((f) => f === 'checkin' || f === 'keys' || f === 'subscription' || f === 'usage'))
     assert.ok(pkg.features.length >= 1)
     assert.ok(pkg.version)
   }

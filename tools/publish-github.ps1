@@ -20,7 +20,7 @@
 [CmdletBinding()]
 param(
     [string]$Repo = 'xfjsssq/dsh-qai-plugins',
-    [string]$Version = '0.2.0',
+    [string]$Version = '0.3.0',
     [switch]$Public,
     [switch]$SkipRelease
 )
@@ -57,7 +57,7 @@ Good 'gh 已登录'
 $sumsPath = Join-Path $DistDir 'SHA256SUMS.txt'
 if (-not (Test-Path -LiteralPath $sumsPath)) { Fail "缺少 $sumsPath，请先运行 node tools/pack.mjs" 3 }
 $assets = @($sumsPath)
-foreach ($pkg in @('dsh-qai-checkin', 'dsh-qai-announcements', 'dsh-qai-keys', 'dsh-qai-subscription', 'dsh-qai-all')) {
+foreach ($pkg in @('dsh-qai-checkin', 'dsh-qai-announcements', 'dsh-qai-keys', 'dsh-qai-subscription', 'dsh-qai-usage', 'dsh-qai-all')) {
     $tgz = Join-Path $DistDir "$pkg-$Version.tgz"
     if (-not (Test-Path -LiteralPath $tgz)) { Fail "缺少安装包 $tgz，请先运行 node tools/pack.mjs" 3 }
     $assets += $tgz
@@ -84,7 +84,7 @@ Good "git 工作区干净（分支 $branch）"
 if ($LASTEXITCODE -ne 0) {
     $visibility = if ($Public) { '--public' } else { '--private' }
     Say "远程仓库不存在，创建 $Repo（$visibility）..."
-    & gh repo create $Repo $visibility --description 'Q AI 小助手 DSH 插件：签到 / 公告 / 密钥 / 订阅 四个独立插件 + 合集'
+    & gh repo create $Repo $visibility --description 'Q AI 小助手 DSH 插件：签到 / 公告 / 密钥 / 订阅 / 用量 五个独立插件 + 合集'
     if ($LASTEXITCODE -ne 0) { Fail 'gh repo create 失败' 5 }
 }
 $origin = (& git -C $RepoRoot remote get-url origin 2>$null)
@@ -111,7 +111,7 @@ if ($SkipRelease) { Good '已跳过 Release（-SkipRelease）'; exit 0 }
 
 # 6) Release
 $notesArgs = @()
-if (Test-Path -LiteralPath $NoteFile) { $notesArgs = @('--notes-file', $NoteFile) } else { $notesArgs = @('--notes', "Q AI 小助手 DSH 插件 $Version：签到版 / 公告版 / 密钥版 / 订阅版 / 合集，5 个 .tgz 安装包与 SHA256SUMS.txt。") }
+if (Test-Path -LiteralPath $NoteFile) { $notesArgs = @('--notes-file', $NoteFile) } else { $notesArgs = @('--notes', "Q AI 小助手 DSH 插件 $Version：签到版 / 公告版 / 密钥版 / 订阅版 / 用量版 / 合集，6 个 .tgz 安装包与 SHA256SUMS.txt。") }
 & gh release view $Tag --repo $Repo *> $null
 if ($LASTEXITCODE -eq 0) {
     Say "Release $Tag 已存在，上传/覆盖附件..."

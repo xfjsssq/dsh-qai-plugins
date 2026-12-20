@@ -87,6 +87,9 @@ function createInitialState(options = {}) {
       aff_code: 'MOCKAFF',
     },
     checkins: Array.isArray(options.checkins) ? options.checkins.slice() : [],
+    usage: options.usage !== undefined
+      ? { logs: Array.isArray(options.usage.logs) ? options.usage.logs.slice() : [], dataRows: Array.isArray(options.usage.dataRows) ? options.usage.dataRows.slice() : [] }
+      : { logs: defaultUsageLogs(now), dataRows: defaultUsageData(now) },
     subscription: Object.assign({
       hasActive: true,
       planTitle: 'Claude 系列 · Pro',
@@ -118,6 +121,97 @@ function createInitialState(options = {}) {
     alreadyOnPost: false,
     revealCalls: 0,
   }
+}
+
+// 故意塞进日志/聚合数据里的敏感字段标记：插件必须全部丢弃，UI/DOM/工具输出/日志里都不允许出现。
+export const MOCK_SENSITIVE_MARKERS = [
+  'secret-channel-name', 'secret-channel-upstream', 'up-secret-123', 'req-secret-xyz',
+  'secret-token-name', 'secret-group', 'tester-username', '10.9.8.7',
+  'admin-info-secret', 'root-info-secret', 'audit-info-secret', 'upstream-secret-model',
+  'use-channel-secret', 'billing-model-secret', 'node-name-secret', 'use-group-secret',
+  'secret-log-content', 'response-returned-secret', 'system-secret-model',
+]
+
+function shanghaiDayStartSec(nowSec) {
+  const today = shanghaiToday(new Date(nowSec * 1000)).date.split('-').map((x) => Number(x))
+  return Math.floor(Date.UTC(today[0], today[1] - 1, today[2]) / 1000) - 8 * 3600
+}
+
+function defaultUsageLogs(nowSec) {
+  const sensitiveOther = (frt, cacheTokens, model) => JSON.stringify({
+    frt,
+    cache_tokens: cacheTokens,
+    model_ratio: 1, group_ratio: 1, completion_ratio: 1, model_price: 0, cache_ratio: 0.1,
+    admin_info: { channel: 'admin-info-secret' },
+    root_info: { debug: 'root-info-secret' },
+    audit_info: { trace: 'audit-info-secret' },
+    upstream_model_name: 'upstream-secret-model',
+    is_model_mapped: true,
+    response_model: { requested_model: model, returned_model: 'response-returned-secret' },
+    use_channel: 'use-channel-secret',
+    billing_model: 'billing-model-secret',
+    billing_source: 'wallet',
+  })
+  const mk = (offsetSec, type, model, prompt, completion, quota, useTime, frt, cacheTokens, i) => ({
+    id: 9000 + i,
+    user_id: 42,
+    created_at: nowSec - offsetSec,
+    type,
+    content: 'secret-log-content: ' + model,
+    username: 'tester-username',
+    token_name: 'secret-token-name',
+    token_id: 9900 + i,
+    model_name: model,
+    quota,
+    prompt_tokens: prompt,
+    completion_tokens: completion,
+    use_time: useTime,
+    is_stream: true,
+    channel: 77,
+    channel_name: 'secret-channel-name',
+    upstream_channel: 'secret-channel-upstream',
+    group: 'secret-group',
+    ip: '10.9.8.7',
+    request_id: 'req-secret-xyz',
+    upstream_request_id: 'up-secret-123',
+    other: sensitiveOther(frt, cacheTokens, model),
+  })
+  return [
+    mk(3 * 86400, 2, 'deepseek-v4.1-flash-1214', 7000, 300, 1800, 3, 900, 4200, 5),
+    mk(9 * 86400, 2, 'deepseek-v4.1-flash-1214', 6000, 200, 1200, 2, 700, 3000, 6),
+    mk(7200, 2, 'deepseek-v4.1-flash-1214', 8000, 400, 1234, 3, 800, 6000, 4),
+    mk(3600, 5, 'gpt-5-mini', 0, 0, 0, 2, 0, 0, 3),
+    mk(1080, 2, 'claude-sonnet-4', 36000, 800, 8000, 6, 6200, 2000, 2),
+    mk(180, 2, 'deepseek-v4.1-flash-1214', 78000, 1200, 12345, 9, 12500, 12000, 1),
+    mk(60, 3, 'system-secret-model', 0, 0, 0, 0, 0, 0, 7),
+  ]
+}
+
+function defaultUsageData(nowSec) {
+  const dayStart = shanghaiDayStartSec(nowSec)
+  const mk = (createdAt, model, count, quota, tokenUsed, cacheRead, cacheCreate, i) => ({
+    id: 5000 + i,
+    user_id: 42,
+    username: 'tester-username',
+    model_name: model,
+    created_at: createdAt,
+    use_group: 'use-group-secret',
+    token_id: 9900 + i,
+    channel_id: 77,
+    node_name: 'node-name-secret',
+    count,
+    quota,
+    token_used: tokenUsed,
+    cache_read_tokens: cacheRead,
+    cache_creation_tokens: cacheCreate,
+  })
+  return [
+    mk(dayStart - 9 * 86400, 'deepseek-v4.1-flash-1214', 1, 5000, 10000, 1000, 0, 5),
+    mk(dayStart - 3 * 86400, 'deepseek-v4.1-flash-1214', 2, 20000, 50000, 10000, 0, 4),
+    mk(dayStart, 'deepseek-v4.1-flash-1214', 1, 12345, 79200, 12000, 500, 1),
+    mk(dayStart, 'claude-sonnet-4', 1, 8000, 36800, 2000, 0, 2),
+    mk(dayStart, 'deepseek-v4.1-flash-1214', 1, 1234, 8400, 6000, 0, 3),
+  ]
 }
 
 function defaultAnnouncements() {
@@ -242,6 +336,7 @@ export async function createMockSite(options = {}) {
         checkinRecords: state.checkins.map((r) => ({ date: r.date, quota: r.quota })),
         keyCount: state.keys.length,
         keyNames: state.keys.map((k) => k.name),
+        usage: { logCount: state.usage.logs.length, dataRowCount: state.usage.dataRows.length },
         subscription: {
           planTitle: state.subscription.planTitle,
           hasActive: state.subscription.hasActive,
@@ -588,6 +683,41 @@ export async function createMockSite(options = {}) {
       return
     }
 
+    // ---- 用量：最近日志（usage:read；故意带敏感字段，供插件白名单测试） ----
+    if (method === 'GET' && path === '/api/log/self') {
+      const scoped = requireScope(auth, 'usage:read')
+      if (!scoped.ok) { authError(res, scoped); return }
+      const page = Math.max(1, Number(url.searchParams.get('p')) || 1)
+      const sizeRaw = Number(url.searchParams.get('page_size'))
+      const size = Math.min(100, Math.max(1, Number.isFinite(sizeRaw) && sizeRaw > 0 ? sizeRaw : 10))
+      const typeParam = url.searchParams.get('type')
+      const typeFilter = typeParam !== null && typeParam !== '' ? Number(typeParam) : null
+      let items = state.usage.logs.slice()
+      if (typeFilter !== null && Number.isFinite(typeFilter)) items = items.filter((l) => Number(l.type) === typeFilter)
+      items.sort((a, b) => (Number(b.created_at) - Number(a.created_at)) || (Number(b.id) - Number(a.id)))
+      const total = items.length
+      const start = (page - 1) * size
+      const pageItems = items.slice(start, start + size)
+      json(res, 200, { success: true, message: '', data: { page, page_size: size, total, items: pageItems } })
+      return
+    }
+
+    // ---- 用量：日/模型聚合（usage:read；故意带敏感字段，供插件白名单测试） ----
+    if (method === 'GET' && path === '/api/data/self') {
+      const scoped = requireScope(auth, 'usage:read')
+      if (!scoped.ok) { authError(res, scoped); return }
+      const startTs = Number(url.searchParams.get('start_timestamp')) || 0
+      const endTs = Number(url.searchParams.get('end_timestamp')) || 0
+      const nowSec = Math.floor(Date.now() / 1000)
+      const end = endTs > 0 ? endTs : nowSec
+      const rows = state.usage.dataRows
+        .filter((r) => Number(r.created_at) >= startTs && Number(r.created_at) <= end)
+        .slice()
+        .sort((a, b) => Number(a.created_at) - Number(b.created_at))
+      json(res, 200, { success: true, message: '', data: rows })
+      return
+    }
+
     // ---- 查看完整密钥（需要 api_key:reveal；本插件不应调用） ----
     if (method === 'POST' && (path === '/api/token/batch/keys' || /^\/api\/token\/\d+\/key$/.test(path))) {
       state.revealCalls += 1
@@ -670,7 +800,7 @@ async function main() {
     console.error('缺少测试令牌：请设置环境变量 QAI_MOCK_TOKEN（合成测试令牌，不是真实令牌），或传 --token。')
     process.exit(2)
   }
-  const scopes = String(flag('scopes', 'checkin:read,checkin:write,profile:read,api_key:read,api_key:write,subscription:read,subscription:write')).split(',').map((s) => s.trim()).filter(Boolean)
+  const scopes = String(flag('scopes', 'checkin:read,checkin:write,profile:read,api_key:read,api_key:write,subscription:read,subscription:write,usage:read')).split(',').map((s) => s.trim()).filter(Boolean)
   const site = await createMockSite({
     port,
     tokens: [{ token, scopes, label: 'mock-tester' }],
@@ -689,6 +819,7 @@ async function main() {
       autoRefillCard: false,
       windowOverflowToWallet: false,
     } : {},
+    usage: argv.includes('--empty-usage') ? { logs: [], dataRows: [] } : undefined,
   })
   console.log('[mock-qai-site] listening on ' + site.url + ' (token configured, scopes=' + scopes.join(',') + ', oneTimeKeyInCreate=' + site.state.oneTimeKeyInCreate + ')')
   const shutdown = async () => {

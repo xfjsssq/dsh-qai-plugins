@@ -1,7 +1,7 @@
-// 5 个安装包的元数据（构建/打包/测试/发布共用）。
+// 6 个安装包的元数据（构建/打包/测试/发布共用）。
 // 客户可见的公开信息在这里统一维护；改版本号、描述或 scope 提示时只改这里。
 
-export const VERSION = '0.2.0'
+export const VERSION = '0.3.0'
 export const REPO_URL = 'https://github.com/xfjsssq/dsh-qai-plugins'
 export const SITE_URL = 'https://api.helloltq.dpdns.org:3002'
 export const SECURITY_URL = SITE_URL + '/security'
@@ -80,10 +80,28 @@ export const PACKAGES = [
     tgz: 'dsh-qai-subscription-' + VERSION + '.tgz',
   },
   {
+    name: 'dsh-qai-usage',
+    dir: 'dsh-qai-usage',
+    version: VERSION,
+    features: ['usage'],
+    tokenRequired: true,
+    tokenRef: 'QAI_USAGE_ACCESS_TOKEN',
+    apiPrefix: '/dsh-qai-usage/api',
+    sectionId: 'qai-usage',
+    label: 'Q AI 用量',
+    order: 65,
+    title: 'Q AI 用量',
+    subtitle: '只读查看最近请求、今日/近 7 天用量汇总与大白话问题提示；手动刷新，不后台轮询。',
+    scopes: ['usage:read'],
+    featureLabels: { usage: '用量' },
+    description: 'Q AI 用量（DSH 插件）：查看最近请求、今日/近 7 天用量汇总、缓存命中与慢请求提示（只读）。',
+    tgz: 'dsh-qai-usage-' + VERSION + '.tgz',
+  },
+  {
     name: 'dsh-qai-all',
     dir: 'dsh-qai-all',
     version: VERSION,
-    features: ['checkin', 'announcements', 'keys', 'subscription'],
+    features: ['checkin', 'announcements', 'keys', 'subscription', 'usage'],
     tokenRequired: true,
     tokenRef: 'QAI_ASSISTANT_ACCESS_TOKEN',
     apiPrefix: '/dsh-qai-all/api',
@@ -91,10 +109,10 @@ export const PACKAGES = [
     label: 'Q AI 小助手',
     order: 60,
     title: 'Q AI 小助手',
-    subtitle: '签到、站点公告、API 密钥与订阅管理四合一；签到只在您主动点击或明确对助手说「签到」时执行，不会自动签到。',
-    scopes: ['checkin:read', 'checkin:write', 'profile:read', 'api_key:read', 'api_key:write', 'subscription:read', 'subscription:write'],
-    featureLabels: { checkin: '签到', announcements: '公告', keys: '密钥', subscription: '订阅' },
-    description: 'Q AI 小助手（DSH 插件合集）：签到、公开公告、API 密钥与订阅管理四合一。',
+    subtitle: '签到、站点公告、API 密钥、订阅与用量五合一；签到只在您主动点击或明确对助手说「签到」时执行，不会自动签到。',
+    scopes: ['checkin:read', 'checkin:write', 'profile:read', 'api_key:read', 'api_key:write', 'subscription:read', 'subscription:write', 'usage:read'],
+    featureLabels: { checkin: '签到', announcements: '公告', keys: '密钥', subscription: '订阅', usage: '用量' },
+    description: 'Q AI 小助手（DSH 插件合集）：签到、公开公告、API 密钥、订阅与用量五合一。',
     tgz: 'dsh-qai-all-' + VERSION + '.tgz',
   },
 ]
