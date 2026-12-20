@@ -79,20 +79,19 @@ if ($branch -ne 'main') {
 }
 Good "git 工作区干净（分支 $branch）"
 
-# 4) 远程仓库
+# 4) 远程仓库（先建远程仓库，再配置 origin，避免 --source/--remote 与已有 origin 冲突）
+& gh repo view $Repo *> $null
+if ($LASTEXITCODE -ne 0) {
+    $visibility = if ($Public) { '--public' } else { '--private' }
+    Say "远程仓库不存在，创建 $Repo（$visibility）..."
+    & gh repo create $Repo $visibility --description 'Q AI 小助手 DSH 插件：签到 / 公告 / 密钥 三个独立插件 + 合集'
+    if ($LASTEXITCODE -ne 0) { Fail 'gh repo create 失败' 5 }
+}
 $origin = (& git -C $RepoRoot remote get-url origin 2>$null)
 if ($LASTEXITCODE -ne 0 -or -not $origin) {
     & git -C $RepoRoot remote add origin "https://github.com/$Repo.git"
 } elseif ($origin.Trim() -ne "https://github.com/$Repo.git") {
     & git -C $RepoRoot remote set-url origin "https://github.com/$Repo.git"
-}
-# 仓库是否已存在（gh repo view 返回非 0 即不存在）
-& gh repo view $Repo *> $null
-if ($LASTEXITCODE -ne 0) {
-    $visibility = if ($Public) { '--public' } else { '--private' }
-    Say "远程仓库不存在，创建 $Repo（$visibility）..."
-    & gh repo create $Repo $visibility --source $RepoRoot --remote origin --description 'Q AI 小助手 DSH 插件：签到 / 公告 / 密钥 三个独立插件 + 合集'
-    if ($LASTEXITCODE -ne 0) { Fail 'gh repo create 失败' 5 }
 }
 Good "远程仓库就绪：https://github.com/$Repo"
 
