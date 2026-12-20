@@ -1,0 +1,10 @@
+# dsh-qai-subscription 0.2.0 — Q AI 订阅
+# 宿主侧插件行。默认只连 Q AI 主入口；baseUrl 仅在本地测试/联调时才改成 http://127.0.0.1:<端口>。
+# 覆盖本行配置时（profile 的 cordis.patch.yml）请重述全部键（patch 会替换整个 config）。
+- insert:
+    - id: dsh-qai-subscription
+      name: dsh-qai-subscription
+      config:
+        enabled: true
+        baseUrl: https://api.helloltq.dpdns.org:3002
+        timeoutMs: 15000

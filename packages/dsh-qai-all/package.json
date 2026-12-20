@@ -1,7 +1,7 @@
 {
   "name": "dsh-qai-all",
-  "version": "0.1.0",
-  "description": "Q AI 小助手（DSH 插件合集）：签到、公开公告、API 密钥管理三合一。",
+  "version": "0.2.0",
+  "description": "Q AI 小助手（DSH 插件合集）：签到、公开公告、API 密钥与订阅管理四合一。",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -41,7 +41,8 @@
     "qai",
     "checkin",
     "announcements",
-    "keys"
+    "keys",
+    "subscription"
   ],
   "license": "MIT"
 }

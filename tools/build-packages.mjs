@@ -182,5 +182,5 @@ if (checkOnly) {
   }
   console.log('[build --check] 4 个包的 lib/、client.js、LICENSE 均与源一致（' + SHARED_FILES.length + ' 个共享模块）。')
 } else {
-  console.log('[build] 已生成 4 个包（共享模块 ' + SHARED_FILES.length + ' 个）：' + PACKAGES.map((p) => p.name).join(', '))
+  console.log('[build] 已生成 ' + PACKAGES.length + ' 个包（共享模块 ' + SHARED_FILES.length + ' 个）：' + PACKAGES.map((p) => p.name).join(', '))
 }

@@ -86,6 +86,7 @@ if (!fs.existsSync(distDir) || !fs.existsSync(path.join(distDir, 'SHA256SUMS.txt
     const hash = crypto.createHash('sha256').update(fs.readFileSync(tgz)).digest('hex')
     check(sums.includes(hash + '  ' + pkg.tgz), 'dist/' + pkg.tgz + ' sha256 与 SHA256SUMS.txt 一致')
     const list = spawnSync('tar', ['-tzf', tgz], { encoding: 'utf8' })
+    if (list.status !== 0) { failures.push('[FAIL] 无法列出 ' + pkg.tgz + '：' + list.stderr); continue }
     const entries = (list.stdout || '').split(/\r?\n/).filter(Boolean)
     check(list.status === 0 && entries.includes('package/package.json') && entries.includes('package/client.js') && entries.includes('package/lib/plugin.js'), 'dist/' + pkg.tgz + ' 内容完整（' + entries.length + ' 项）')
     check(entries.every((e) => e.startsWith('package/')), 'dist/' + pkg.tgz + ' 顶层为 package/')

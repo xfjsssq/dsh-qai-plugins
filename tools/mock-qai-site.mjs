@@ -87,6 +87,28 @@ function createInitialState(options = {}) {
       aff_code: 'MOCKAFF',
     },
     checkins: Array.isArray(options.checkins) ? options.checkins.slice() : [],
+    subscription: Object.assign({
+      hasActive: true,
+      planTitle: 'Claude 系列 · Pro',
+      planId: 7,
+      subscriptionsCount: 1,
+      windowEnabled: true,
+      weekUsed: 50000,
+      weekQuota: 1712325,
+      weekUsedPct: 2.9,
+      resetAt: Math.floor(Date.now() / 1000) + 3 * 86400,
+      window5hUsed: 120000,
+      window5hQuota: 821918,
+      window5hUsedPct: 14.6,
+      window5hResetAt: Math.floor(Date.now() / 1000) + 7200,
+      billingPreference: 'standard',
+      autoRefillCard: false,
+      windowOverflowToWallet: false,
+      autoRefillEnabled: false,
+      refillWindow5h: 2,
+      refillWeek: 1,
+      preferenceFailure: '',
+    }, options.subscription || {}),
     keys,
     nextKeyId,
     maxTokens: options.maxTokens === undefined ? 20 : options.maxTokens,
@@ -220,6 +242,18 @@ export async function createMockSite(options = {}) {
         checkinRecords: state.checkins.map((r) => ({ date: r.date, quota: r.quota })),
         keyCount: state.keys.length,
         keyNames: state.keys.map((k) => k.name),
+        subscription: {
+          planTitle: state.subscription.planTitle,
+          hasActive: state.subscription.hasActive,
+          windowEnabled: state.subscription.windowEnabled,
+          billingPreference: state.subscription.billingPreference,
+          autoRefillCard: state.subscription.autoRefillCard,
+          windowOverflowToWallet: state.subscription.windowOverflowToWallet,
+          autoRefillEnabled: state.subscription.autoRefillEnabled,
+          refillWindow5h: state.subscription.refillWindow5h,
+          refillWeek: state.subscription.refillWeek,
+          preferenceFailure: state.subscription.preferenceFailure,
+        },
         revealCalls: state.revealCalls,
         oneTimeKeyInCreate: state.oneTimeKeyInCreate,
         legacyScopes: state.legacyScopes,
@@ -465,6 +499,95 @@ export async function createMockSite(options = {}) {
       return
     }
 
+    // ---- 订阅：当前状态（subscription:read；兼容 wallet:read） ----
+    if (method === 'GET' && path === '/api/subscription/self') {
+      const scoped = requireScope(auth, 'subscription:read', 'wallet:read')
+      if (!scoped.ok) { authError(res, scoped); return }
+      const sub = state.subscription
+      const resp = {
+        billing_preference: sub.billingPreference,
+        window_overflow_to_wallet: !!sub.windowOverflowToWallet,
+        auto_refill_card: !!sub.autoRefillCard,
+        subscriptions: sub.hasActive ? [{ subscription: { id: 1, user_id: 42, plan_id: sub.planId, status: 'active', end_time: Math.floor(Date.now() / 1000) + 20 * 86400 } }] : [],
+        all_subscriptions: sub.hasActive ? [{ subscription: { id: 1, user_id: 42, plan_id: sub.planId, status: 'active' } }] : [],
+        window_enabled: !!sub.windowEnabled,
+      }
+      if (sub.windowEnabled) {
+        resp.week_used = sub.weekUsed
+        resp.week_quota = sub.weekQuota
+        resp.reset_at = sub.resetAt
+        resp.window_5h_used = sub.window5hUsed
+        resp.window_5h_quota = sub.window5hQuota
+        resp.week_used_pct = sub.weekUsedPct
+        resp.window_5h_used_pct = sub.window5hUsedPct
+        resp.window_5h_reset_at = sub.window5hResetAt
+        resp.plan_title = sub.planTitle
+      }
+      json(res, 200, { success: true, message: '', data: resp })
+      return
+    }
+
+    // ---- 订阅：重置卡（subscription:read；兼容 wallet:read） ----
+    if (method === 'GET' && path === '/api/subscription/refill/mine') {
+      const scoped = requireScope(auth, 'subscription:read', 'wallet:read')
+      if (!scoped.ok) { authError(res, scoped); return }
+      const sub = state.subscription
+      const items = []
+      for (let i = 0; i < sub.refillWindow5h; i++) items.push({ id: 100 + i, card_type: 'window5h', count: 1 })
+      for (let i = 0; i < sub.refillWeek; i++) items.push({ id: 200 + i, card_type: 'week', count: 1 })
+      json(res, 200, {
+        success: true,
+        message: '',
+        data: {
+          items,
+          summary: { window5h: sub.refillWindow5h, week: sub.refillWeek },
+          auto_refill_enabled: !!sub.autoRefillEnabled,
+        },
+      })
+      return
+    }
+
+    // ---- 订阅：两个开关写回（subscription:write；兼容 wallet:write） ----
+    if (method === 'PUT' && path === '/api/subscription/self/preference') {
+      const scoped = requireScope(auth, 'subscription:write', 'wallet:write')
+      if (!scoped.ok) { authError(res, scoped); return }
+      const body = await readBody(req)
+      if (!body || typeof body !== 'object') {
+        json(res, 200, { success: false, message: 'Invalid parameters', data: null })
+        return
+      }
+      const sub = state.subscription
+      if (sub.preferenceFailure === '500') {
+        json(res, 500, { success: false, message: 'mock preference error', data: null })
+        return
+      }
+      if (sub.preferenceFailure === 'business') {
+        json(res, 200, { success: false, message: '无法保存订阅偏好', data: null })
+        return
+      }
+      // 与服务端一致：billing_preference 归一化；两个开关只在传入时修改。
+      sub.billingPreference = typeof body.billing_preference === 'string' ? body.billing_preference : 'standard'
+      if (Object.prototype.hasOwnProperty.call(body, 'auto_refill_card')) sub.autoRefillCard = !!body.auto_refill_card
+      if (Object.prototype.hasOwnProperty.call(body, 'window_overflow_to_wallet')) sub.windowOverflowToWallet = !!body.window_overflow_to_wallet
+      if (Object.prototype.hasOwnProperty.call(body, 'overflow_to_wallet')) sub.windowOverflowToWallet = !!body.overflow_to_wallet
+      if (Object.prototype.hasOwnProperty.call(body, 'allow_wallet_overflow')) sub.windowOverflowToWallet = !!body.allow_wallet_overflow
+      sub.autoRefillEnabled = !!sub.autoRefillCard
+      if (sub.preferenceFailure === 'ignore-overflow') {
+        // 模拟“写完后字段没有生效”的异常服务端，用于验证插件回滚逻辑。
+        sub.windowOverflowToWallet = !sub.windowOverflowToWallet
+      }
+      json(res, 200, {
+        success: true,
+        message: '',
+        data: {
+          billing_preference: sub.billingPreference,
+          window_overflow_to_wallet: !!sub.windowOverflowToWallet,
+          auto_refill_card: !!sub.autoRefillCard,
+        },
+      })
+      return
+    }
+
     // ---- 查看完整密钥（需要 api_key:reveal；本插件不应调用） ----
     if (method === 'POST' && (path === '/api/token/batch/keys' || /^\/api\/token\/\d+\/key$/.test(path))) {
       state.revealCalls += 1
@@ -547,7 +670,7 @@ async function main() {
     console.error('缺少测试令牌：请设置环境变量 QAI_MOCK_TOKEN（合成测试令牌，不是真实令牌），或传 --token。')
     process.exit(2)
   }
-  const scopes = String(flag('scopes', 'checkin:read,checkin:write,profile:read,api_key:read,api_key:write')).split(',').map((s) => s.trim()).filter(Boolean)
+  const scopes = String(flag('scopes', 'checkin:read,checkin:write,profile:read,api_key:read,api_key:write,subscription:read,subscription:write')).split(',').map((s) => s.trim()).filter(Boolean)
   const site = await createMockSite({
     port,
     tokens: [{ token, scopes, label: 'mock-tester' }],
@@ -556,6 +679,16 @@ async function main() {
     checkinEnabled: !argv.includes('--checkin-disabled'),
     legacyScopes: !argv.includes('--no-legacy'),
     existingKeys: [{ name: 'existing-key', unlimited_quota: true, created_time: Math.floor(Date.now() / 1000) - 86400 }],
+    subscription: argv.includes('--no-subscription') ? {
+      hasActive: false,
+      planTitle: '',
+      windowEnabled: false,
+      subscriptionsCount: 0,
+      refillWindow5h: 0,
+      refillWeek: 0,
+      autoRefillCard: false,
+      windowOverflowToWallet: false,
+    } : {},
   })
   console.log('[mock-qai-site] listening on ' + site.url + ' (token configured, scopes=' + scopes.join(',') + ', oneTimeKeyInCreate=' + site.state.oneTimeKeyInCreate + ')')
   const shutdown = async () => {

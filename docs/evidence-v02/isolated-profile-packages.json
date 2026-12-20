@@ -1,0 +1,13 @@
+{
+  "profile": "qai-sub",
+  "dependencies": {
+    "dsh-qai-all": "file:D:/Agent/zhonzhuan/new-api/dsh-qai-plugins/dist/dsh-qai-all-0.2.0.tgz",
+    "dsh-qai-subscription": "file:D:/Agent/zhonzhuan/new-api/dsh-qai-plugins/dist/dsh-qai-subscription-0.2.0.tgz"
+  },
+  "bundles": [
+    "@deepseek-ai/dsh-base",
+    "@deepseek-ai/dsh-web-app",
+    "dsh-qai-subscription",
+    "dsh-qai-all"
+  ]
+}

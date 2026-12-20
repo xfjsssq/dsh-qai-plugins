@@ -11,7 +11,7 @@
 (function () {
   var CFG = {
   "name": "dsh-qai-keys",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "features": [
     "keys"
   ],
@@ -113,6 +113,22 @@
         '.dq-records{display:flex;flex-wrap:wrap;gap:6px}',
         '.dq-record{font-size:11.5px;padding:2px 8px;border-radius:7px;background:rgba(127,127,127,.09);border:1px solid rgba(127,127,127,.2);font-variant-numeric:tabular-nums}',
         '.dq-foot{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px;opacity:.55;padding-top:2px;line-height:1.6}',
+        '.dq-bar-wrap{display:flex;flex-direction:column;gap:4px;flex:1 1 200px;min-width:160px}',
+        '.dq-bar-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.78}',
+        '.dq-bar{height:8px;border-radius:999px;background:rgba(127,127,127,.2);overflow:hidden;border:1px solid rgba(127,127,127,.18)}',
+        '.dq-bar-fill{height:100%;background:#4d6bfe;border-radius:999px;transition:width .3s ease;max-width:100%}',
+        '.dq-bar[data-danger="true"] .dq-bar-fill{background:#d64545}',
+        '.dq-pct{font-variant-numeric:tabular-nums;font-weight:650}',
+        '.dq-switch{appearance:none;-webkit-appearance:none;position:relative;width:38px;height:21px;border-radius:999px;border:1px solid rgba(127,127,127,.45);background:rgba(127,127,127,.25);cursor:pointer;transition:background .18s,border-color .18s;flex:0 0 auto;outline:none;padding:0}',
+        '.dq-switch::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}',
+        '.dq-switch[aria-checked="true"]{background:#4d6bfe;border-color:#4d6bfe}',
+        '.dq-switch[aria-checked="true"]::after{transform:translateX(17px)}',
+        '.dq-switch:disabled{opacity:.45;cursor:not-allowed}',
+        '.dq-switch:focus-visible{box-shadow:0 0 0 3px rgba(77,107,254,.35)}',
+        '.dq-pref-row{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;border:1px solid rgba(127,127,127,.2);border-radius:11px;padding:11px 12px;background:rgba(127,127,127,.04)}',
+        '.dq-pref-main{flex:1 1 auto;display:flex;flex-direction:column;gap:2px}',
+        '.dq-pref-title{font-weight:600;font-size:13px}',
+        '.dq-pref-sub{font-size:12px;opacity:.66;line-height:1.5}',
         '.dq-empty{font-size:13px;opacity:.72;padding:6px 0}',
         '.dq-spin{font-size:13px;opacity:.72;padding:6px 0}'
       ].join('\n')
@@ -841,12 +857,235 @@
         )
       }
 
+      // ------------------------------------------------------------------ 订阅面板
+
+      function fmtResetAt(seconds) {
+        var n = Number(seconds)
+        if (!Number.isFinite(n)) return '站点未提供重置时间'
+        if (n === 0) return '暂无消费，窗口未开始计时'
+        try {
+          var d = new Date(n * 1000)
+          if (isNaN(d.getTime())) return '重置时间不可用'
+          var y = d.getFullYear()
+          var m = String(d.getMonth() + 1).padStart(2, '0')
+          var day = String(d.getDate()).padStart(2, '0')
+          var hh = String(d.getHours()).padStart(2, '0')
+          var mm = String(d.getMinutes()).padStart(2, '0')
+          var ss = String(d.getSeconds()).padStart(2, '0')
+          return y + '-' + m + '-' + day + ' ' + hh + ':' + mm + ':' + ss
+        } catch (err) { return '重置时间不可用' }
+      }
+
+      function pctText(value, fallback) {
+        if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) return fallback || '—'
+        return Number(value).toFixed(1) + '%'
+      }
+
+      function QuotaBar(props) {
+        var title = props.title
+        var w = props.win || { enabled: false }
+        if (!w.enabled) {
+          return h('div', { className: 'dq-empty', 'data-dq': props['data-dq'] || '' }, '站点未提供' + title + '窗口数据（可能未配置或暂无消费）。')
+        }
+        var usedPct = Number.isFinite(Number(w.usedPct)) ? Number(w.usedPct) : null
+        var remainingPct = Number.isFinite(Number(w.remainingPct)) ? Number(w.remainingPct) : null
+        var barWidth = usedPct === null ? 0 : Math.max(0, Math.min(100, usedPct))
+        return h('div', { className: 'dq-bar-wrap', 'data-dq': props['data-dq'] || '' },
+          h('div', { className: 'dq-bar-head' },
+            h('span', null, title),
+            h('span', { className: 'dq-pct' }, '剩余 ' + (w.remainingText || pctText(remainingPct, '—')))
+          ),
+          h('div', { className: 'dq-bar', 'data-danger': usedPct !== null && usedPct >= 90 ? 'true' : 'false', role: 'img', 'aria-label': title + '已用 ' + (w.usedText || '—') },
+            h('div', { className: 'dq-bar-fill', style: { width: barWidth + '%' } })
+          ),
+          h('div', { className: 'dq-muted' },
+            '已用 ' + (w.usedText || pctText(usedPct, '—')) + ' · 剩余 ' + (w.remainingText || pctText(remainingPct, '—')) + ' · 重置：' + fmtResetAt(w.resetAt)
+          )
+        )
+      }
+
+      function PrefSwitch(props) {
+        var busy = !!props.busy
+        var enabled = props.canWrite !== false && !busy
+        return h('button', {
+          'data-dq': props['data-dq'],
+          className: 'dq-switch',
+          role: 'switch',
+          type: 'button',
+          'aria-checked': props.checked ? 'true' : 'false',
+          'aria-label': props.label,
+          disabled: !enabled,
+          onClick: function () { if (enabled) props.onToggle(props.checked !== true) }
+        })
+      }
+
+      function SubscriptionPanel(props) {
+        var tokenConfigured = !!props.tokenConfigured
+        var dataState = React.useState(null)
+        var data = dataState[0]
+        var setData = dataState[1]
+        var loadingState = React.useState(false)
+        var loading = loadingState[0]
+        var setLoading = loadingState[1]
+        var errState = React.useState(null)
+        var err = errState[0]
+        var setErr = errState[1]
+        var writeState = React.useState(null)
+        var canWrite = writeState[0]
+        var setCanWrite = writeState[1]
+        var msgState = React.useState(null)
+        var msg = msgState[0]
+        var setMsg = msgState[1]
+        var busyState = React.useState('')
+        var busyField = busyState[0]
+        var setBusyField = busyState[1]
+
+        var load = React.useCallback(function (showLoading) {
+          if (!tokenConfigured) {
+            setData(null)
+            setErr(null)
+            setCanWrite(null)
+            setLoading(false)
+            return
+          }
+          if (showLoading !== false) setLoading(true)
+          api('/subscription').then(function (r) {
+            setLoading(false)
+            if (r && r.ok) {
+              setData(r.data || {})
+              setErr(null)
+            } else {
+              setErr({ message: (r && r.message) || '读取订阅失败，请稍后重试。', code: r && r.code, hint: r && r.hint })
+            }
+          })
+          api('/subscription/can-write').then(function (r) {
+            if (r && r.ok) setCanWrite(r.data || { canWrite: false })
+            else setCanWrite({ canWrite: false, message: (r && r.message) || '开关当前不可用。' })
+          })
+        }, [tokenConfigured])
+
+        React.useEffect(function () {
+          setMsg(null)
+          load(true)
+        }, [load])
+
+        function toggle(field, next) {
+          if (busyField) return
+          if (!canWrite || canWrite.canWrite !== true) {
+            setMsg({ kind: 'warn', text: '开关当前不可修改：访问令牌缺少 subscription:write（或站点未开放该权限）。请到 Q AI 网站「安全 → 访问令牌」勾选 subscription:write 后重新保存。' })
+            return
+          }
+          setBusyField(field)
+          setMsg(null)
+          api('/subscription/preference', { method: 'POST', body: { field: field, value: next } }).then(function (r) {
+            setBusyField('')
+            if (r && r.ok) {
+              var d = r.data || {}
+              setMsg({ kind: 'ok', text: d.message || '开关已保存并核对生效。' })
+              if (d.preferences && data) {
+                setData(function (prev) {
+                  var nextData = Object.assign({}, prev || {})
+                  nextData.preferences = d.preferences
+                  if (d.billingPreference !== undefined) nextData.billingPreference = d.billingPreference
+                  return nextData
+                })
+              }
+              if (d.overview) setData(d.overview)
+            } else {
+              setMsg({ kind: 'err', text: (r && r.message) || '保存开关失败，请稍后重试。' })
+            }
+            load(false)
+          })
+        }
+
+        if (!tokenConfigured) {
+          return h('section', { className: 'dq-card', 'data-dq': 'sub-need-token' },
+            h('div', { className: 'dq-card-title' }, '订阅'),
+            h('div', { className: 'dq-empty' }, '请先在上方绑定 Q AI 访问令牌，绑定后即可查看订阅、窗口用量与重置卡。')
+          )
+        }
+
+        var prefs = data && data.preferences ? data.preferences : { autoRefillCard: false, windowOverflowToWallet: false }
+        var refill = data && data.refill ? data.refill : { window5h: 0, week: 0 }
+        var hasSub = !!(data && data.hasActiveSubscription)
+        return h('section', { className: 'dq-card', 'data-dq': 'sub-card' },
+          h('div', { className: 'dq-card-head' },
+            h('div', null,
+              h('div', { className: 'dq-card-title' }, '订阅与额度窗口'),
+              h('div', { className: 'dq-muted' }, '只读显示站点口径的百分比与重置时间；插件里不做购买/换卡/支付。')
+            ),
+            h('button', { 'data-dq': 'sub-refresh', className: 'dq-btn', disabled: loading, onClick: function () { load(true) } }, loading ? '刷新中…' : '刷新')
+          ),
+          loading && !data ? h('div', { className: 'dq-spin' }, '正在读取订阅…') : null,
+          err ? h('div', { className: 'dq-msg dq-msg-err', 'data-dq': 'sub-error', role: 'status' },
+            err.message,
+            err.hint ? h('div', { style: { marginTop: 4 } }, h('a', { className: 'dq-link', href: String(err.hint).indexOf('http') === 0 ? err.hint : CFG.securityUrl, target: '_blank', rel: 'noopener noreferrer' }, '打开相关页面 ↗')) : null
+          ) : null,
+          data ? h(React.Fragment, null,
+            h('div', { className: 'dq-row', 'data-dq': 'sub-plan-row' },
+              hasSub ? h(Pill, { tone: 'ok' }, '生效中') : h(Pill, { tone: 'warn' }, '暂无生效订阅'),
+              h('span', { 'data-dq': 'sub-plan-title', style: { fontWeight: 600 } }, hasSub ? (data.planTitle || '当前订阅（站点未提供套餐名）') : '暂无生效订阅'),
+              !hasSub ? h('a', { className: 'dq-link', 'data-dq': 'sub-buy-link', href: CFG.siteUrl + '/subscription', target: '_blank', rel: 'noopener noreferrer' }, '去 Q AI 站点查看/购买套餐 ↗') : null
+            ),
+            hasSub ? h('div', { className: 'dq-muted' }, '生效订阅数：' + (data.subscriptionCount || 0) + '；以下比例与重置时间直接来自站点接口，插件不做金额换算。') : null,
+            h('div', { className: 'dq-form' },
+              h(QuotaBar, { title: '周额度', win: data.week, 'data-dq': 'sub-week' }),
+              h(QuotaBar, { title: '5 小时窗口', win: data.window5h, 'data-dq': 'sub-window5h' })
+            ),
+            h('div', { className: 'dq-row', 'data-dq': 'sub-refill-row' },
+              h('span', { className: 'dq-card-title', style: { fontSize: 13 } }, '重置卡'),
+              h('span', { className: 'dq-chip', 'data-dq': 'refill-5h' }, '5 小时重置卡：' + (refill.window5h || 0) + ' 张'),
+              h('span', { className: 'dq-chip', 'data-dq': 'refill-week' }, '周额度重置卡：' + (refill.week || 0) + ' 张'),
+              h(Pill, { tone: (refill.autoRefillEnabled || prefs.autoRefillCard) ? 'ok' : 'neutral' }, '自动使用重置卡：' + ((refill.autoRefillEnabled || prefs.autoRefillCard) ? '开' : '关'))
+            ),
+            refill.available === false && refill.message ? h('div', { className: 'dq-msg dq-msg-warn' }, refill.message) : null,
+            h('div', { className: 'dq-form', 'data-dq': 'sub-prefs' },
+              h('div', { className: 'dq-pref-row' },
+                h('div', { className: 'dq-pref-main' },
+                  h('div', { className: 'dq-pref-title' }, '限额后自动使用重置卡（优先于扣余额）'),
+                  h('div', { className: 'dq-pref-sub' }, 'auto_refill_card：限额后自动使用重置卡，而不是先扣钱包本金。')
+                ),
+                h(PrefSwitch, {
+                  'data-dq': 'switch-auto-refill',
+                  label: '限额后自动使用重置卡（优先于扣余额）',
+                  checked: prefs.autoRefillCard === true,
+                  busy: busyField === 'autoRefillCard',
+                  canWrite: canWrite && canWrite.canWrite === true,
+                  onToggle: function (next) { toggle('autoRefillCard', next) }
+                })
+              ),
+              h('div', { className: 'dq-pref-row' },
+                h('div', { className: 'dq-pref-main' },
+                  h('div', { className: 'dq-pref-title' }, '5 小时窗口用完后继续使用余额'),
+                  h('div', { className: 'dq-pref-sub' }, 'window_overflow_to_wallet：5 小时窗口用完后是否继续按原价从钱包余额扣费。')
+                ),
+                h(PrefSwitch, {
+                  'data-dq': 'switch-window-overflow',
+                  label: '5 小时窗口用完后继续使用余额',
+                  checked: prefs.windowOverflowToWallet === true,
+                  busy: busyField === 'windowOverflowToWallet',
+                  canWrite: canWrite && canWrite.canWrite === true,
+                  onToggle: function (next) { toggle('windowOverflowToWallet', next) }
+                })
+              )
+            ),
+            canWrite && canWrite.canWrite !== true ? h('div', { className: 'dq-msg dq-msg-warn', 'data-dq': 'sub-write-warn' },
+              (canWrite.message || '开关当前不可修改：访问令牌缺少 subscription:write 或站点未开放该权限。') + ' 如需修改，请到 Q AI 网站「安全 → 访问令牌」勾选 subscription:write 后重新保存令牌。'
+            ) : null,
+            canWrite && canWrite.canWrite === true && data.billingPreference ? h('div', { className: 'dq-muted' }, 'billing_preference：' + data.billingPreference + '（保存开关时会保留当前值）') : null,
+            msg ? h('div', { 'data-dq': 'sub-msg', className: 'dq-msg dq-msg-' + msg.kind, role: 'status' }, msg.text) : null,
+            Array.isArray(data.messages) && data.messages.length && !hasSub ? h('div', { className: 'dq-muted' }, data.messages.join(' ')) : null
+          ) : null
+        )
+      }
+
       // ------------------------------------------------------------------ 主页面
 
       function renderPanel(feature, tokenConfigured) {
         if (feature === 'checkin') return h(CheckinPanel, { tokenConfigured: tokenConfigured })
         if (feature === 'announcements') return h(AnnouncementsPanel, null)
         if (feature === 'keys') return h(KeysPanel, { tokenConfigured: tokenConfigured })
+        if (feature === 'subscription') return h(SubscriptionPanel, { tokenConfigured: tokenConfigured })
         return null
       }
 
